@@ -1,73 +1,107 @@
 package com.example.recyclerview_lesson5.fragments
 
+import android.app.AlertDialog
 import android.os.Bundle
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
+import android.text.InputType
+import android.view.*
+import android.widget.EditText
+import android.widget.Toast
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.recyclerview_lesson5.R
 import com.example.recyclerview_lesson5.adapters.CourseAdapter
 import com.example.recyclerview_lesson5.dialogs.ItemDetailDialog
 import com.example.recyclerview_lesson5.models.Course
+import com.example.recyclerview_lesson5.viewmodel.CourseViewModel
+import com.google.android.material.floatingactionbutton.FloatingActionButton
 
 class CoursesFragment : Fragment() {
 
     private lateinit var recyclerView: RecyclerView
     private lateinit var adapter: CourseAdapter
-    private val courses = mutableListOf<Course>()
+    private val courseViewModel: CourseViewModel by viewModels()
 
     override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
+        inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View? {
         return inflater.inflate(R.layout.fragment_courses, container, false)
     }
-
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
         recyclerView = view.findViewById(R.id.recyclerView)
         setupRecyclerView()
-        loadCourses()
+
+        // FAB Добавить
+        view.findViewById<FloatingActionButton>(R.id.fabAddCourse).setOnClickListener {
+            showAddDialog()
+        }
+
+        // FAB Удалить
+        view.findViewById<FloatingActionButton>(R.id.fabDeleteCourse).setOnClickListener {
+            showDeleteDialog()
+        }
+
+        courseViewModel.courses.observe(viewLifecycleOwner) { courses ->
+            adapter.submitList(courses)
+        }
     }
 
     private fun setupRecyclerView() {
-        adapter = CourseAdapter(courses) { course ->
-            showDetailDialog(course)
+        adapter = CourseAdapter { course ->
+            Toast.makeText(requireContext(), "Курс: ${course.title}", Toast.LENGTH_SHORT).show()
         }
         recyclerView.adapter = adapter
         recyclerView.layoutManager = LinearLayoutManager(requireContext())
     }
 
-    private fun loadCourses() {
-        courses.clear()
-        courses.addAll(
-            listOf(
-                Course(1, "Основы программирования", "Изучение базовых концепций программирования на Python"),
-                Course(2, "Android разработка", "Создание мобильных приложений на Kotlin"),
-                Course(3, "Веб-дизайн", "Основы HTML, CSS и современного веб-дизайна"),
-                Course(4, "Машинное обучение", "Введение в ML и нейронные сети"),
-                Course(5, "Базы данных SQL", "Работа с реляционными базами данных"),
-                Course(6, "JavaScript для начинающих", "Современный JavaScript и веб-разработка"),
-                Course(7, "UI/UX Дизайн", "Принципы создания пользовательских интерфейсов"),
-                Course(8, "Docker и контейнеризация", "Управление контейнерами и оркестрация"),
-                Course(9, "Git и GitHub", "Система контроля версий для разработчиков"),
-                Course(10, "Тестирование ПО", "Автоматизированное тестирование приложений")
-            )
-        )
-        adapter.updateData(courses)
+    private fun showAddDialog() {
+        val builder = AlertDialog.Builder(requireContext())
+        builder.setTitle("Добавить курс")
+
+        val view = layoutInflater.inflate(R.layout.dialog_add_course, null)
+        val etTitle = view.findViewById<EditText>(R.id.etTitle)
+        val etDescription = view.findViewById<EditText>(R.id.etDescription)
+
+        builder.setView(view)
+        builder.setPositiveButton("Добавить") { _, _ ->
+            val title = etTitle.text.toString()
+            val desc = etDescription.text.toString()
+            if (title.isNotEmpty() && desc.isNotEmpty()) {
+                courseViewModel.addCourse(title, desc)
+            } else {
+                Toast.makeText(requireContext(), "Заполните все поля", Toast.LENGTH_SHORT).show()
+            }
+        }
+        builder.setNegativeButton("Отмена", null)
+        builder.show()
     }
 
-    private fun showDetailDialog(course: Course) {
-        val dialog = ItemDetailDialog.newInstance(
-            course.id,
-            course.title,
-            course.description,
-            "Course"
-        )
-        dialog.show(parentFragmentManager, "CourseDetailDialog")
+    private fun showDeleteDialog() {
+        val builder = AlertDialog.Builder(requireContext())
+        builder.setTitle("Удалить курс")
+
+        val input = EditText(requireContext())
+        input.inputType = InputType.TYPE_CLASS_NUMBER
+        input.hint = "Введите ID курса"
+        builder.setView(input)
+
+        builder.setPositiveButton("Удалить") { _, _ ->
+            val idText = input.text.toString()
+            val id = idText.toIntOrNull()
+            if (id != null) {
+                val success = courseViewModel.deleteCourseById(id)
+                if (!success) {
+                    Toast.makeText(requireContext(), "Курс с ID $id не найден", Toast.LENGTH_SHORT).show()
+                }
+            } else {
+                Toast.makeText(requireContext(), "Неверный ID", Toast.LENGTH_SHORT).show()
+            }
+        }
+        builder.setNegativeButton("Отмена", null)
+        builder.show()
     }
 }

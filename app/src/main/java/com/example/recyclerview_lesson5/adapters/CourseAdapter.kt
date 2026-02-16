@@ -4,14 +4,21 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.recyclerview_lesson5.R
 import com.example.recyclerview_lesson5.models.Course
 
 class CourseAdapter(
-    private var courses: List<Course>,
     private val onItemClick: (Course) -> Unit
-) : RecyclerView.Adapter<CourseAdapter.CourseViewHolder>() {
+) : ListAdapter<Course, CourseAdapter.CourseViewHolder>(CourseDiffCallback()) {
+
+    private var onItemLongClick: ((Course) -> Unit)? = null
+
+    fun setOnItemLongClickListener(listener: (Course) -> Unit) {
+        onItemLongClick = listener
+    }
 
     inner class CourseViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         private val tvId: TextView = itemView.findViewById(R.id.tvId)
@@ -26,6 +33,11 @@ class CourseAdapter(
             itemView.setOnClickListener {
                 onItemClick(course)
             }
+
+            itemView.setOnLongClickListener {
+                onItemLongClick?.invoke(course)
+                true
+            }
         }
     }
 
@@ -36,13 +48,19 @@ class CourseAdapter(
     }
 
     override fun onBindViewHolder(holder: CourseViewHolder, position: Int) {
-        holder.bind(courses[position])
+        holder.bind(getItem(position))
+    }
+}
+
+
+/* DiffUtil */
+class CourseDiffCallback : DiffUtil.ItemCallback<Course>() {
+
+    override fun areItemsTheSame(oldItem: Course, newItem: Course): Boolean {
+        return oldItem.id == newItem.id
     }
 
-    override fun getItemCount(): Int = courses.size
-
-    fun updateData(newCourses: List<Course>) {
-        courses = newCourses
-        notifyDataSetChanged()
+    override fun areContentsTheSame(oldItem: Course, newItem: Course): Boolean {
+        return oldItem == newItem
     }
 }
