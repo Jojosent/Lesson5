@@ -1,7 +1,14 @@
 package com.example.recyclerview_lesson5.models
 
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+
+@Entity(tableName = "courses")
 data class Course(
-    val id: Int,
+
+    @PrimaryKey(autoGenerate = true)
+    val id: Int = 0,
+
     val title: String,
     val description: String
 )

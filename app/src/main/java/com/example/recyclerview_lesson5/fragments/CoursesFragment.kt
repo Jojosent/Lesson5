@@ -8,6 +8,7 @@ import android.widget.EditText
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.recyclerview_lesson5.R
@@ -21,7 +22,9 @@ class CoursesFragment : Fragment() {
 
     private lateinit var recyclerView: RecyclerView
     private lateinit var adapter: CourseAdapter
-    private val courseViewModel: CourseViewModel by viewModels()
+    private val courseViewModel: CourseViewModel by viewModels {
+        ViewModelProvider.AndroidViewModelFactory.getInstance(requireActivity().application)
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?,
@@ -93,10 +96,8 @@ class CoursesFragment : Fragment() {
             val idText = input.text.toString()
             val id = idText.toIntOrNull()
             if (id != null) {
-                val success = courseViewModel.deleteCourseById(id)
-                if (!success) {
-                    Toast.makeText(requireContext(), "Курс с ID $id не найден", Toast.LENGTH_SHORT).show()
-                }
+                courseViewModel.deleteCourseById(id)
+                Toast.makeText(requireContext(), "Курс удален", Toast.LENGTH_SHORT).show()
             } else {
                 Toast.makeText(requireContext(), "Неверный ID", Toast.LENGTH_SHORT).show()
             }

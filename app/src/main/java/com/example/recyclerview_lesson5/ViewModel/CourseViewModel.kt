@@ -1,42 +1,32 @@
 package com.example.recyclerview_lesson5.viewmodel
 
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.*
 import com.example.recyclerview_lesson5.models.Course
+import com.example.recyclerview_lesson5.repository.CourseRepository
+import kotlinx.coroutines.launch
 
-class CourseViewModel : ViewModel() {
+class CourseViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val _courses = MutableLiveData<List<Course>>()
-    val courses: LiveData<List<Course>> get() = _courses
-
-    private var nextId = 11
+    private val repository: CourseRepository
+    val courses: LiveData<List<Course>>
 
     init {
-        loadCourses()
-    }
-
-    private fun loadCourses() {
-        _courses.value = listOf(
-            Course(1, "Основы программирования", "Изучение Python"),
-            Course(2, "Android разработка", "Создание приложений на Kotlin"),
-            Course(3, "Веб-дизайн", "HTML, CSS, веб-дизайн")
-        )
+        val dao = AppDatabase.getDatabase(application).courseDao()
+        repository = CourseRepository(dao)
+        courses = repository.allCourses
     }
 
     fun addCourse(title: String, description: String) {
-        val newCourse = Course(nextId++, title, description)
-        _courses.value = _courses.value.orEmpty() + newCourse
+        val newCourse = Course(title = title, description = description)
+        viewModelScope.launch {
+            repository.insert(newCourse)
+        }
     }
 
-    fun deleteCourseById(id: Int): Boolean {
-        val currentList = _courses.value.orEmpty()
-        val courseToRemove = currentList.find { it.id == id }
-        return if (courseToRemove != null) {
-            _courses.value = currentList - courseToRemove
-            true
-        } else {
-            false
+    fun deleteCourseById(id: Int) {
+        viewModelScope.launch {
+            repository.deleteById(id)
         }
     }
 }
